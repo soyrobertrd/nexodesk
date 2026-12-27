@@ -5164,6 +5164,22 @@ fn reject_insecure_connection() -> bool {
     Config::get_option(keys::OPTION_REJECT_INSECURE_CONNECTION) == "Y"
 }
 
+fn should_confirm_insecure_connection_with(
+    is_secured: bool,
+    peer: &str,
+    warn_direct_ip: bool,
+) -> bool {
+    !is_secured && (warn_direct_ip || !crate::common::is_direct_ip_access(peer))
+}
+
+pub fn should_confirm_insecure_connection(is_secured: bool, peer: &str) -> bool {
+    should_confirm_insecure_connection_with(
+        is_secured,
+        peer,
+        Config::get_option(keys::OPTION_WARN_DIRECT_IP_INSECURE) == "Y",
+    )
+}
+
 pub async fn confirm_insecure_connection(
     interface: &impl Interface,
     receiver: &mut UnboundedReceiver<Data>,
@@ -6132,5 +6148,35 @@ mod kx_tests {
         assert!(rejected.is_err());
         assert!(matches!(allowed_when_off, Ok(None)));
         assert!(!conn.is_secured());
+    }
+
+    #[test]
+    fn test_warn_direct_ip_insecure_controls_confirmation_for_direct_ip() {
+        assert!(!should_confirm_insecure_connection_with(
+            false,
+            "192.168.1.10",
+            false,
+        ));
+        assert!(!should_confirm_insecure_connection_with(
+            false,
+            "host.example:21118",
+            false,
+        ));
+        assert!(should_confirm_insecure_connection_with(
+            false,
+            "192.168.1.10",
+            true,
+        ));
+        assert!(should_confirm_insecure_connection_with(
+            false,
+            "host.example:21118",
+            true,
+        ));
+        assert!(should_confirm_insecure_connection_with(false, PEER_ID, false));
+        assert!(!should_confirm_insecure_connection_with(
+            true,
+            "192.168.1.10",
+            true,
+        ));
     }
 }

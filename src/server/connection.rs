@@ -83,6 +83,7 @@ const FAILURE_IDX_ID_WHITELIST: usize = 2;
 // How long a rejection counts, so also how long a blocked address stays blocked. Longer
 // throttles enumeration harder; shorter limits collateral on whitelisted neighbours.
 const ID_WHITELIST_FAILURE_DECAY_MINUTES: i32 = 10;
+const LOGIN_FAILURE_DECAY_MINUTES: i32 = 24 * 60;
 
 /// A connection not authorized within this long of starting is closed, however alive it
 /// keeps itself: a wrong password, a pending 2FA, an accept prompt or an admin-terminal
@@ -4691,6 +4692,7 @@ impl Connection<'_> {
         // Bump the prefixes, fetching existing values
         if let Some((p64, p56, p48)) = self.get_ipv6_prefixes() {
             let mut m = map_mutex.lock().unwrap();
+            prune_stale_failures(&mut m, time, LOGIN_FAILURE_DECAY_MINUTES);
             for key in [p64, p56, p48] {
                 let cur = m.get(&key).copied().unwrap_or((0, 0, 0));
                 m.insert(key, Self::bump_failure_entry(cur, time));
@@ -4700,6 +4702,7 @@ impl Connection<'_> {
         } else {
             // Re-read the full IP bucket in case another failed attempt updated it.
             let mut m = map_mutex.lock().unwrap();
+            prune_stale_failures(&mut m, time, LOGIN_FAILURE_DECAY_MINUTES);
             let current_ip = m.get(&self.ip).copied().unwrap_or((0, 0, 0));
             m.insert(self.ip.clone(), Self::bump_failure_entry(current_ip, time));
         }
@@ -4783,6 +4786,15 @@ impl Connection<'_> {
                 false
             };
             return (((0, 0, 0), time), res);
+        }
+
+        if i != FAILURE_IDX_ID_WHITELIST {
+            decay_stale_failures(
+                &mut LOGIN_FAILURES[i].lock().unwrap(),
+                &self.failure_keys(),
+                time,
+                LOGIN_FAILURE_DECAY_MINUTES,
+            );
         }
 
         // IPv6 addresses are cheap to make so we check prefix/netblock as well
@@ -7512,6 +7524,14 @@ fn decay_stale_failures(
     }
 }
 
+fn prune_stale_failures(
+    failures: &mut HashMap<String, (i32, i32, i32)>,
+    now: i32,
+    window: i32,
+) {
+    failures.retain(|_, v| now.saturating_sub(v.0) < window);
+}
+
 // Unconditionally forget `keys`, unlike `update_failure`'s remove path which requires the
 // per-address entry to exist.
 fn clear_failures(failures: &mut HashMap<String, (i32, i32, i32)>, keys: &[String]) {
@@ -8395,5 +8415,52 @@ mod test {
         // is all three fields, and either of those is someone else's screen to lock.
         assert!(!replaced_by(&conn(3, remote, key(8, "peer")), 2, &mine));
         assert!(!replaced_by(&conn(3, remote, key(7, "other")), 2, &mine));
+    }
+
+    #[test]
+    fn prune_stale_failures_removes_expired_and_keeps_recent() {
+        let now = 100_000_i32;
+        let stale_min = now - LOGIN_FAILURE_DECAY_MINUTES;
+        let recent_min = now - LOGIN_FAILURE_DECAY_MINUTES + 1;
+        let future_min = now + 10;
+        let mut failures = HashMap::from([
+            ("192.0.2.1".to_owned(), (stale_min, 1, 31)),
+            ("192.0.2.2".to_owned(), (recent_min, 1, 5)),
+            ("192.0.2.3".to_owned(), (future_min, 1, 2)),
+        ]);
+
+        prune_stale_failures(&mut failures, now, LOGIN_FAILURE_DECAY_MINUTES);
+        failures.insert(
+            "192.0.2.4".to_owned(),
+            Connection::bump_failure_entry((0, 0, 0), now),
+        );
+
+        assert!(!failures.contains_key("192.0.2.1"));
+        assert_eq!(failures.get("192.0.2.2"), Some(&(recent_min, 1, 5)));
+        assert_eq!(failures.get("192.0.2.3"), Some(&(future_min, 1, 2)));
+        assert_eq!(failures.get("192.0.2.4"), Some(&(now, 1, 1)));
+    }
+
+    #[test]
+    fn login_failure_decay_unblocks_address_after_24_hours() {
+        let t0 = 100_000_i32;
+        let keys = vec!["198.51.100.1".to_owned()];
+        let mut failures = HashMap::from([(keys[0].clone(), (t0, 1, 31))]);
+
+        decay_stale_failures(
+            &mut failures,
+            &keys,
+            t0 + LOGIN_FAILURE_DECAY_MINUTES - 1,
+            LOGIN_FAILURE_DECAY_MINUTES,
+        );
+        assert!(failures.contains_key(&keys[0]));
+
+        decay_stale_failures(
+            &mut failures,
+            &keys,
+            t0 + LOGIN_FAILURE_DECAY_MINUTES,
+            LOGIN_FAILURE_DECAY_MINUTES,
+        );
+        assert!(!failures.contains_key(&keys[0]));
     }
 }

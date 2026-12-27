@@ -192,16 +192,22 @@ class _PortForwardPageState extends State<PortForwardPage>
           r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$'))
     ];
 
+    final ext = Theme.of(context).extension<ColorThemeExtension>();
     return Container(
       height: _kRowHeight,
-      decoration:
-          BoxDecoration(color: Theme.of(context).colorScheme.background),
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ext?.border ?? Theme.of(context).dividerColor),
+      ),
       child: Row(children: [
         buildTunnelInputCell(context,
             controller: localPortController,
             inputFormatters: portInputFormatter),
         const SizedBox(
-            width: _kColumn1Width, child: Icon(Icons.arrow_forward_sharp)),
+            width: _kColumn1Width,
+            child: Icon(Icons.arrow_forward_sharp, color: MyTheme.idColor)),
         buildTunnelInputCell(context,
             controller: remoteHostController, hint: 'localhost'),
         buildTunnelInputCell(context,

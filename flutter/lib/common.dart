@@ -168,31 +168,31 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   final Color? divider;
 
   static final light = ColorThemeExtension(
-    border: Color(0xFFCCCCCC),
-    border2: Color(0xFFBBBBBB),
-    border3: Colors.black26,
-    highlight: Color(0xFFE5E5E5),
-    drag_indicator: Colors.grey[800],
-    shadow: Colors.black,
+    border: Color(0xFFE2E8F0),
+    border2: Color(0xFFCBD5E1),
+    border3: Color(0x330F172A),
+    highlight: Color(0xFFEFF6FF),
+    drag_indicator: Color(0xFF64748B),
+    shadow: Color(0xFF0F172A),
     errorBannerBg: Color(0xFFFDEEEB),
-    me: Colors.green,
-    toastBg: Colors.black.withOpacity(0.6),
+    me: Color(0xFF10B981),
+    toastBg: Color(0xD90F172A),
     toastText: Colors.white,
-    divider: Colors.black38,
+    divider: Color(0xFFE2E8F0),
   );
 
   static final dark = ColorThemeExtension(
-    border: Color(0xFF555555),
-    border2: Color(0xFFE5E5E5),
+    border: Color(0xFF1E293B),
+    border2: Color(0xFF334155),
     border3: Colors.white24,
-    highlight: Color(0xFF3F3F3F),
-    drag_indicator: Colors.grey,
-    shadow: Colors.grey,
+    highlight: Color(0xFF172554),
+    drag_indicator: Color(0xFF64748B),
+    shadow: Color(0xFF020617),
     errorBannerBg: Color(0xFF470F2D),
-    me: Colors.greenAccent,
-    toastBg: Colors.white.withOpacity(0.6),
-    toastText: Colors.black,
-    divider: Colors.white38,
+    me: Color(0xFF34D399),
+    toastBg: Color(0xD9F8FAFC),
+    toastText: Color(0xFF0F172A),
+    divider: Color(0xFF1E293B),
   );
 
   @override
@@ -249,18 +249,18 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
-  static const Color canvasColor = Color(0xFF212121);
-  static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
-  static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
-  static const Color cmIdColor = Color(0xFF21790B);
-  static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
-  static const Color hoverBorder = Color(0xFF999999);
+  static const Color grayBg = Color(0xFFF5F7FA);
+  static const Color accent = Color(0xFF3B82F6);
+  static const Color accent50 = Color(0x773B82F6);
+  static const Color accent80 = Color(0xAA3B82F6);
+  static const Color canvasColor = Color(0xFF0B1120);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color idColor = Color(0xFF06B6D4);
+  static const Color darkGray = Color(0xFF94A3B8);
+  static const Color cmIdColor = Color(0xFF10B981);
+  static const Color dark = Color(0xFF0F172A);
+  static const Color button = Color(0xFF2563EB);
+  static const Color hoverBorder = Color(0xFF3B82F6);
 
   // ListTile
   static const ListTileThemeData listTileTheme = ListTileThemeData(
@@ -374,8 +374,8 @@ class MyTheme {
     // https://stackoverflow.com/questions/77537315/after-upgrading-to-flutter-3-16-the-app-bar-background-color-button-size-and
     useMaterial3: false,
     brightness: Brightness.light,
-    hoverColor: Color.fromARGB(255, 224, 224, 224),
-    scaffoldBackgroundColor: Colors.white,
+    hoverColor: Color(0xFFEFF6FF),
+    scaffoldBackgroundColor: Color(0xFFF5F7FA),
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
@@ -453,7 +453,7 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: accent, secondary: idColor, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -472,10 +472,11 @@ class MyTheme {
   static ThemeData darkTheme = ThemeData(
     useMaterial3: false,
     brightness: Brightness.dark,
-    hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    hoverColor: Color(0xFF172554),
+    scaffoldBackgroundColor: Color(0xFF0B1120),
+    dialogBackgroundColor: Color(0xFF111827),
     appBarTheme: AppBarTheme(
+      backgroundColor: Color(0xFF0F172A),
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogTheme(
@@ -484,18 +485,19 @@ class MyTheme {
         borderRadius: BorderRadius.circular(18.0),
         side: BorderSide(
           width: 1,
-          color: Color(0xFF24252B),
+          color: Color(0xFF1E293B),
         ),
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
+            fillColor: Color(0xFF111827),
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Color(0xFF1E293B)),
             ),
           )
         : null,
@@ -510,7 +512,7 @@ class MyTheme {
         color: accent80,
       ),
     ),
-    cardColor: Color(0xFF24252B),
+    cardColor: Color(0xFF111827),
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.white70,
@@ -544,8 +546,8 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Color(0xFF24252B),
-        side: BorderSide(color: Colors.white12, width: 0.5),
+        backgroundColor: Color(0xFF111827),
+        side: BorderSide(color: Color(0xFF1E293B), width: 1),
         disabledForegroundColor: Colors.white70,
         foregroundColor: Colors.white70,
         shape: RoundedRectangleBorder(
@@ -559,15 +561,16 @@ class MyTheme {
     listTileTheme: listTileTheme,
     menuBarTheme: MenuBarThemeData(
         style: MenuStyle(
-            backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
+            backgroundColor: MaterialStatePropertyAll(Color(0xFF0F172A)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
-      secondary: accent,
-      background: Color(0xFF24252B),
+      primary: accent,
+      secondary: idColor,
+      background: Color(0xFF111827),
     ),
     popupMenuTheme: PopupMenuThemeData(
+        color: Color(0xFF111827),
         shape: RoundedRectangleBorder(
-      side: BorderSide(color: Colors.white24),
+      side: BorderSide(color: Color(0xFF1E293B)),
       borderRadius: BorderRadius.all(Radius.circular(8.0)),
     )),
   ).copyWith(
@@ -3886,7 +3889,25 @@ class _LogoState extends State<_Logo> {
             child: image,
           ).marginOnly(left: 12, right: 12, top: 12);
         }
-        return const Offstage();
+        return Container(
+          constraints: BoxConstraints(maxWidth: 300, maxHeight: 60),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SvgPicture.asset('assets/icon.svg', width: 28, height: 28),
+              const SizedBox(width: 9),
+              Text(
+                'NexoDesk',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                  color: Theme.of(context).textTheme.titleLarge?.color,
+                ),
+              ),
+            ],
+          ),
+        ).marginOnly(left: 12, right: 12, top: 16, bottom: 6);
       },
     );
   }

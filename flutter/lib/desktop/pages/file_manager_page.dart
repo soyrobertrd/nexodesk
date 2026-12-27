@@ -201,11 +201,15 @@ class _FileManagerPageState extends State<FileManagerPage>
   }
 
   Widget generateCard(Widget child) {
+    final ext = Theme.of(context).extension<ColorThemeExtension>();
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.all(
-          Radius.circular(15.0),
+        borderRadius: const BorderRadius.all(
+          Radius.circular(14.0),
+        ),
+        border: Border.all(
+          color: ext?.border ?? Theme.of(context).dividerColor,
         ),
       ),
       child: child,

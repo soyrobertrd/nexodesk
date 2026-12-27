@@ -1,0 +1,26 @@
+# Servidor RustDesk propio (hbbs + hbbr). Para Linux.
+# network_mode "host": hbbs necesita ver la IP real de cada cliente (con puertos
+# mapeados vería la IP interna del contenedor) y así el firewall del host (UFW) se aplica.
+# Los puertos los abre el propio proceso: limítalos con el firewall (ver instalar-servidor.sh).
+services:
+  hbbs:
+    container_name: hbbs
+    image: rustdesk/rustdesk-server:latest
+    # hbbs ya carga o genera el par de claves en /root (./data) y exige la clave a los clientes.
+    command: hbbs
+    volumes:
+      - ./data:/root
+    network_mode: "host"
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    container_name: hbbr
+    image: rustdesk/rustdesk-server:latest
+    # Sin `-k _`, hbbr no valida la clave y cualquiera podría usar tu relay.
+    command: hbbr -k _
+    volumes:
+      - ./data:/root
+    network_mode: "host"
+    restart: unless-stopped

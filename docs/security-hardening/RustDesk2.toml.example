@@ -1,0 +1,10 @@
+[options]
+custom-rendezvous-server = '<servidor>'
+relay-server = '<servidor>'
+key = '<contenido de id_ed25519.pub>'
+access-mode = ''            # Asegura modo personalizado; 'full' ignora enable-terminal y enable-tunnel
+enable-terminal = 'N'
+enable-tunnel = 'N'
+direct-server = 'N'         # Mantiene desactivada la escucha por IP directa (TCP 21118)
+verification-method = 'use-permanent-password'
+approve-mode = 'password'   # Cambia a 'click' en equipos con una persona delante

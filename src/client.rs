@@ -887,9 +887,15 @@ impl Client {
             }
         }
         if !exchanged && legacy_secure {
-            secure_tcp(&mut socket, &key)
-                .await
-                .map_err(|e| anyhow!("Failed to secure tcp: {}", e))?;
+            if reject_insecure_connection() {
+                secure_tcp_required(&mut socket, &key)
+                    .await
+                    .map_err(|e| anyhow!("Failed to secure tcp: {}", e))?;
+            } else {
+                secure_tcp(&mut socket, &key)
+                    .await
+                    .map_err(|e| anyhow!("Failed to secure tcp: {}", e))?;
+            }
         }
         // A token or switch code has always taken this socket straight to the punch without
         // waiting for the UDP NAT test. The WebRTC exchange does not replace that wait, it only
@@ -1691,6 +1697,9 @@ impl Client {
         let sign_pk = match sign_pk {
             Some(v) => v,
             None => {
+                if !key.is_empty() && reject_insecure_connection() {
+                    bail!("Insecure connection rejected: peer identity could not be verified");
+                }
                 // No trusted peer identity (key-less deployment, or a blob that does not verify
                 // under our root), so no fingerprint binding is possible. Fall through like TCP's
                 // non-secure path with is_secured() false: bailing would only move the session to
@@ -1815,7 +1824,11 @@ impl Client {
                 .with_context(|| "Failed to connect to rendezvous server")?;
 
             if !key.is_empty() && (!token.is_empty() || !switch_code.is_empty()) {
-                secure_tcp(&mut socket, key).await?;
+                if reject_insecure_connection() {
+                    secure_tcp_required(&mut socket, key).await?;
+                } else {
+                    secure_tcp(&mut socket, key).await?;
+                }
             }
 
             ipv4 = socket.local_addr().is_ipv4();
@@ -5147,6 +5160,10 @@ pub enum Data {
     TakeScreenshot((i32, String)),
 }
 
+fn reject_insecure_connection() -> bool {
+    Config::get_option(keys::OPTION_REJECT_INSECURE_CONNECTION) == "Y"
+}
+
 pub async fn confirm_insecure_connection(
     interface: &impl Interface,
     receiver: &mut UnboundedReceiver<Data>,
@@ -6086,5 +6103,34 @@ mod kx_tests {
         let reply = peer.await.unwrap();
         assert!(matches!(reply.union,
             Some(message::Union::PublicKey(pk)) if pk.asymmetric_value.is_empty()));
+    }
+
+    #[tokio::test]
+    async fn test_reject_insecure_connection_refuses_empty_signed_id_pk() {
+        let (rs_pk, _) = sign::gen_keypair();
+        let key = crate::encode64(rs_pk.0);
+        let listener = hbb_common::tcp::new_listener("127.0.0.1:0", false)
+            .await
+            .unwrap();
+        let host = listener.local_addr().unwrap().to_string();
+        let accept = tokio::spawn(async move {
+            let (_stream, _addr) = listener.accept().await.unwrap();
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        });
+        let mut conn = connect_tcp(host, 3000).await.unwrap();
+
+        let opt = keys::OPTION_REJECT_INSECURE_CONNECTION;
+        let previous = Config::get_option(opt);
+        Config::set_option(opt.to_owned(), "Y".to_owned());
+        let rejected = Client::secure_connection(PEER_ID, Vec::new(), &key, &mut conn).await;
+        Config::set_option(opt.to_owned(), "".to_owned());
+        let allowed_when_off =
+            Client::secure_connection(PEER_ID, Vec::new(), &key, &mut conn).await;
+        Config::set_option(opt.to_owned(), previous);
+
+        accept.abort();
+        assert!(rejected.is_err());
+        assert!(matches!(allowed_when_off, Ok(None)));
+        assert!(!conn.is_secured());
     }
 }

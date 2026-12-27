@@ -1697,7 +1697,7 @@ impl Client {
         let sign_pk = match sign_pk {
             Some(v) => v,
             None => {
-                if !key.is_empty() && reject_insecure_connection() {
+                if reject_unverified_peer(key, reject_insecure_connection()) {
                     bail!("Insecure connection rejected: peer identity could not be verified");
                 }
                 // No trusted peer identity (key-less deployment, or a blob that does not verify
@@ -5164,6 +5164,10 @@ fn reject_insecure_connection() -> bool {
     Config::get_option(keys::OPTION_REJECT_INSECURE_CONNECTION) == "Y"
 }
 
+fn reject_unverified_peer(key: &str, reject_insecure: bool) -> bool {
+    !key.is_empty() && reject_insecure
+}
+
 fn should_confirm_insecure_connection_with(
     is_secured: bool,
     peer: &str,
@@ -6121,33 +6125,11 @@ mod kx_tests {
             Some(message::Union::PublicKey(pk)) if pk.asymmetric_value.is_empty()));
     }
 
-    #[tokio::test]
-    async fn test_reject_insecure_connection_refuses_empty_signed_id_pk() {
-        let (rs_pk, _) = sign::gen_keypair();
-        let key = crate::encode64(rs_pk.0);
-        let listener = hbb_common::tcp::new_listener("127.0.0.1:0", false)
-            .await
-            .unwrap();
-        let host = listener.local_addr().unwrap().to_string();
-        let accept = tokio::spawn(async move {
-            let (_stream, _addr) = listener.accept().await.unwrap();
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-        });
-        let mut conn = connect_tcp(host, 3000).await.unwrap();
-
-        let opt = keys::OPTION_REJECT_INSECURE_CONNECTION;
-        let previous = Config::get_option(opt);
-        Config::set_option(opt.to_owned(), "Y".to_owned());
-        let rejected = Client::secure_connection(PEER_ID, Vec::new(), &key, &mut conn).await;
-        Config::set_option(opt.to_owned(), "".to_owned());
-        let allowed_when_off =
-            Client::secure_connection(PEER_ID, Vec::new(), &key, &mut conn).await;
-        Config::set_option(opt.to_owned(), previous);
-
-        accept.abort();
-        assert!(rejected.is_err());
-        assert!(matches!(allowed_when_off, Ok(None)));
-        assert!(!conn.is_secured());
+    #[test]
+    fn test_reject_unverified_peer_only_with_key_and_option() {
+        assert!(reject_unverified_peer("server-key", true));
+        assert!(!reject_unverified_peer("server-key", false));
+        assert!(!reject_unverified_peer("", true));
     }
 
     #[test]

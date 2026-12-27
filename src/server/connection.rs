@@ -1,7 +1,8 @@
 #[cfg(target_os = "windows")]
 use super::login_failure_check::try_acquire_os_credential_login_gate;
 use super::login_failure_check::{
-    evaluate_os_credential_policy, record_os_credential_failure, FailureScope,
+    check_global_password_backoff, evaluate_os_credential_policy, record_global_password_failure,
+    record_os_credential_failure, reset_global_password_failures, FailureScope,
 };
 use super::{input_service::*, *};
 #[cfg(feature = "unix-file-copy-paste")]
@@ -3280,14 +3281,20 @@ impl Connection<'_> {
                 if !res {
                     return true;
                 }
+                if let Some(msg) = check_global_password_backoff(get_time()) {
+                    self.send_login_error(msg).await;
+                    return true;
+                }
                 if !self.validate_password(allow_logon_screen_password) {
                     self.update_failure_with_scope(failure, false, 0, FailureScope::Default);
+                    record_global_password_failure(get_time());
                     self.check_update_temporary_password(false);
                     self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG)
                         .await;
                     self.try_start_cm(lr.my_id, lr.my_name, false);
                 } else {
                     self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
+                    reset_global_password_failures();
                     if !self.begin_trusted_device().await {
                         return false;
                     }

@@ -3897,7 +3897,7 @@ class _LogoState extends State<_Logo> {
               SvgPicture.asset('assets/icon.svg', width: 28, height: 28),
               const SizedBox(width: 9),
               Text(
-                'NexoDesk',
+                bind.mainGetAppNameSync(),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,

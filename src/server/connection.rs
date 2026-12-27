@@ -3166,6 +3166,13 @@ impl Connection<'_> {
                         return false;
                     }
                     let (addr, _is_rdp) = Self::normalize_port_forward_target(&mut pf);
+                    if crate::get_builtin_option(keys::OPTION_TUNNEL_LOCALHOST_ONLY) == "Y"
+                        && !is_loopback_port_forward_host(&pf.host)
+                    {
+                        self.send_login_error("No permission of IP tunneling").await;
+                        sleep(1.).await;
+                        return false;
+                    }
                     self.port_forward_address = addr;
                 }
                 _ => {
@@ -7548,6 +7555,16 @@ fn wildcard_match(pattern: &str, text: &str) -> bool {
     pi == p.len()
 }
 
+fn is_loopback_port_forward_host(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("localhost") {
+        return true;
+    }
+    if let Some(v6) = host.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        return v6.parse::<Ipv6Addr>().is_ok_and(|ip| ip.is_loopback());
+    }
+    host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+}
+
 fn ip_rule_matches(rule: &str, ip: IpAddr) -> bool {
     IpCidr::from_str(rule).is_ok_and(|net| match (net, ip) {
         // Incoming mapped addresses are normalized to IPv4. Keep broader IPv6 rules IPv6-only.
@@ -8395,5 +8412,23 @@ mod test {
         // is all three fields, and either of those is someone else's screen to lock.
         assert!(!replaced_by(&conn(3, remote, key(8, "peer")), 2, &mine));
         assert!(!replaced_by(&conn(3, remote, key(7, "other")), 2, &mine));
+    }
+
+    #[test]
+    fn tunnel_localhost_only_allows_only_loopback_literals() {
+        for allowed in ["localhost", "LocalHost", "127.0.0.1", "::1", "[::1]"] {
+            assert!(is_loopback_port_forward_host(allowed), "{allowed}");
+        }
+        for denied in [
+            "10.0.0.1",
+            "example.com",
+            "0.0.0.0",
+            "::",
+            "localhost.example.com",
+            "[127.0.0.1]",
+            "",
+        ] {
+            assert!(!is_loopback_port_forward_host(denied), "{denied}");
+        }
     }
 }

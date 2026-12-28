@@ -1061,13 +1061,35 @@ _connectDialog(
       bool remember,
       ValueChanged<bool?>? onChanged,
     ) {
-      return CheckboxListTile(
-        contentPadding: const EdgeInsets.all(0),
-        dense: true,
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(desc),
-        value: remember,
-        onChanged: onChanged,
+      return InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onChanged == null ? null : () => onChanged(!remember),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6.0),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: Checkbox(
+                  value: remember,
+                  onChanged: onChanged,
+                  activeColor: MyTheme.accent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  desc,
+                  style: const TextStyle(fontSize: 13.5),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -1129,11 +1151,39 @@ _connectDialog(
     }
 
     return CustomAlertDialog(
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.password_rounded, color: MyTheme.accent),
-          Text(translate('Password Required')).paddingOnly(left: 10),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  MyTheme.accent.withOpacity(0.22),
+                  MyTheme.idColor.withOpacity(0.22),
+                ],
+              ),
+              border: Border.all(color: MyTheme.accent.withOpacity(0.45)),
+            ),
+            child: const Icon(
+              Icons.lock_rounded,
+              color: MyTheme.accent,
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            translate('Password Required'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1146,13 +1196,11 @@ _connectDialog(
       actions: [
         dialogButton(
           'Cancel',
-          icon: Icon(Icons.close_rounded),
           onPressed: cancel,
           isOutline: true,
         ),
         dialogButton(
           'OK',
-          icon: Icon(Icons.done_rounded),
           onPressed: submit,
         ),
       ],

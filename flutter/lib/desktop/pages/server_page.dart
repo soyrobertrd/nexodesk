@@ -362,26 +362,72 @@ class ConnectionManagerState extends State<ConnectionManager>
 
 Widget buildConnectionCard(Client client) {
   return Consumer<ServerModel>(
-    builder: (context, value, child) => Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      key: ValueKey(client.id),
-      children: [
-        _CmHeader(client: client),
-        client.type_() == ClientType.file ||
-                client.type_() == ClientType.portForward ||
-                client.type_() == ClientType.terminal ||
-                client.disconnected
-            ? Offstage()
-            : _PrivilegeBoard(client: client),
-        Expanded(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: _CmControlPanel(client: client),
-          ),
-        )
-      ],
-    ).paddingSymmetric(vertical: 4.0, horizontal: 8.0),
+    builder: (context, value, child) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final showVerify = !client.authorized && !client.disconnected;
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        key: ValueKey(client.id),
+        children: [
+          _CmHeader(client: client),
+          if (showVerify)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 2.0),
+              padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFFF59E0B).withOpacity(0.12)
+                    : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(10.0),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFFF59E0B).withOpacity(0.32)
+                      : const Color(0xFFFCD34D),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: isDark
+                        ? const Color(0xFFFBBF24)
+                        : const Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "${translate('Verify')} ${client.name}",
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          client.type_() == ClientType.file ||
+                  client.type_() == ClientType.portForward ||
+                  client.type_() == ClientType.terminal ||
+                  client.disconnected
+              ? Offstage()
+              : _PrivilegeBoard(client: client),
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: _CmControlPanel(client: client),
+            ),
+          )
+        ],
+      ).paddingSymmetric(vertical: 4.0, horizontal: 8.0);
+    },
   );
 }
 
@@ -455,24 +501,47 @@ class _CmHeaderState extends State<_CmHeader>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLive = client.authorized && !client.disconnected;
+    final headerTextColor =
+        isLive ? (isDark ? Colors.white : const Color(0xFF0F172A)) : Colors.white;
+    final headerSubColor = isLive
+        ? (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569))
+        : Colors.white70;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(14.0),
+        color: isLive
+            ? (isDark ? const Color(0xFF111827) : const Color(0xFFECFDF5))
+            : null,
+        gradient: isLive
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  MyTheme.idColor,
+                  MyTheme.accent,
+                ],
+              ),
+        border: isLive
+            ? Border.all(color: const Color(0xFF10B981).withOpacity(0.45))
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: (isLive ? const Color(0xFF10B981) : MyTheme.accent)
+                .withOpacity(isLive ? 0.14 : 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       margin: EdgeInsets.symmetric(horizontal: 5.0, vertical: 10.0),
       padding: EdgeInsets.only(
-        top: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-        right: 5.0,
+        top: 12.0,
+        bottom: 12.0,
+        left: 12.0,
+        right: 10.0,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,52 +552,90 @@ class _CmHeaderState extends State<_CmHeader>
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(
-                    child: Text(
-                  client.name,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  maxLines: 1,
-                )),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            client.name,
+                            style: TextStyle(
+                              color: headerTextColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            maxLines: 1,
+                          )),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: isLive
+                            ? const Color(0xFF10B981).withOpacity(0.18)
+                            : Colors.white.withOpacity(0.22),
+                        borderRadius: BorderRadius.circular(99),
+                        border: isLive
+                            ? Border.all(
+                                color: const Color(0xFF10B981).withOpacity(0.4))
+                            : null,
+                      ),
+                      child: Text(
+                        isLive
+                            ? translate('Connected')
+                            : (client.disconnected
+                                ? translate('Disconnected')
+                                : translate('ID')),
+                        style: TextStyle(
+                          color: isLive
+                              ? (isDark
+                                  ? const Color(0xFF34D399)
+                                  : const Color(0xFF047857))
+                              : Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 FittedBox(
                   child: Text(
                     "(${client.peerId})",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    style: TextStyle(color: headerSubColor, fontSize: 13),
                   ),
                 ),
                 if (client.type_() == ClientType.terminal)
                   FittedBox(
                     child: Text(
                       translate("Terminal"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(color: headerSubColor, fontSize: 12),
                     ),
                   ),
                 if (client.type_() == ClientType.file)
                   FittedBox(
                     child: Text(
                       translate("Transfer file"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(color: headerSubColor, fontSize: 12),
                     ),
                   ),
                 if (client.type_() == ClientType.camera)
                   FittedBox(
                     child: Text(
                       translate("View camera"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(color: headerSubColor, fontSize: 12),
                     ),
                   ),
                 if (client.portForward.isNotEmpty)
                   FittedBox(
                     child: Text(
                       "Port Forward: ${client.portForward}",
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(color: headerSubColor, fontSize: 12),
                     ),
                   ),
-                SizedBox(height: 10.0),
+                SizedBox(height: 8.0),
                 FittedBox(
                     child: Row(
                   children: [
@@ -538,7 +645,10 @@ class _CmHeaderState extends State<_CmHeader>
                               ? translate("Disconnected")
                               : translate("Connected")
                           : "${translate("Request access to your device")}...",
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(
+                        color: headerTextColor,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ).marginOnly(right: 8.0),
                     if (client.authorized)
                       Obx(
@@ -546,7 +656,14 @@ class _CmHeaderState extends State<_CmHeader>
                           formatDurationToTime(
                             Duration(seconds: _time.value),
                           ),
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: isLive
+                                ? (isDark
+                                    ? const Color(0xFF34D399)
+                                    : const Color(0xFF047857))
+                                : headerTextColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       )
                   ],
@@ -627,6 +744,9 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
   Widget buildPermissionIcon(bool enabled, IconData iconData,
       Function(bool)? onTap, String tooltipText,
       {required bool canModify}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final offBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+    final offIcon = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
     return Tooltip(
       message: "$tooltipText: ${enabled ? "ON" : "OFF"}",
       waitDuration: Duration.zero,
@@ -634,22 +754,40 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
         decoration: BoxDecoration(
           color: enabled
               ? (canModify ? MyTheme.accent : MyTheme.accent.withOpacity(0.6))
-              : Colors.grey[700],
-          borderRadius: BorderRadius.circular(10.0),
+              : offBg,
+          borderRadius: BorderRadius.circular(12.0),
+          border: Border.all(
+            color: enabled
+                ? MyTheme.idColor.withOpacity(0.55)
+                : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+          ),
         ),
-        padding: EdgeInsets.all(8.0),
+        padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
         child: InkWell(
+          borderRadius: BorderRadius.circular(12.0),
           onTap: canModify
               ? () =>
                   checkClickTime(widget.client.id, () => onTap?.call(!enabled))
               : null,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
-                child: Icon(
-                  iconData,
-                  color: Colors.white,
+              Icon(
+                iconData,
+                size: 20,
+                color: enabled ? Colors.white : offIcon,
+              ),
+              const SizedBox(height: 3),
+              Flexible(
+                child: Text(
+                  tooltipText.split(' ').last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: enabled ? Colors.white : offIcon,
+                  ),
                 ),
               ),
             ],
@@ -666,20 +804,23 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
     final canModifyPermission =
         bind.mainGetBuildinOption(key: kOptionEnablePermChangeInAcceptWindow) !=
             'N';
+    final ext = Theme.of(context).extension<ColorThemeExtension>();
     return Container(
       width: double.infinity,
-      height: 160.0,
+      height: 164.0,
       margin: EdgeInsets.all(5.0),
-      padding: EdgeInsets.all(5.0),
+      padding: EdgeInsets.all(8.0),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0),
-        color: Theme.of(context).colorScheme.background,
+        borderRadius: BorderRadius.circular(14.0),
+        color: Theme.of(context).cardColor,
+        border: Border.all(
+          color: ext?.border ?? Theme.of(context).dividerColor,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 1,
-            offset: Offset(0, 1.5),
+            color: (ext?.shadow ?? Colors.black).withOpacity(0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1038,7 +1179,7 @@ class _CmControlPanel extends StatelessWidget {
           children: [
             Expanded(
               child: buildButton(context,
-                  color: Colors.redAccent,
+                  color: const Color(0xFFEF4444),
                   onClick: handleDisconnect,
                   text: 'Disconnect',
                   icon: Icon(
@@ -1083,7 +1224,7 @@ class _CmControlPanel extends StatelessWidget {
       children: [
         Offstage(
           offstage: !showElevation || !showAccept,
-          child: buildButton(context, color: Colors.green[700], onClick: () {
+          child: buildButton(context, color: const Color(0xFF10B981), onClick: () {
             handleAccept(context);
             handleElevate(context);
             windowManager.minimize();
@@ -1121,7 +1262,12 @@ class _CmControlPanel extends StatelessWidget {
               child: buildButton(
                 context,
                 color: Colors.transparent,
-                border: Border.all(color: Colors.grey),
+                border: Border.all(
+                  color: Theme.of(context)
+                          .extension<ColorThemeExtension>()
+                          ?.border2 ??
+                      Colors.grey,
+                ),
                 onClick: handleDisconnect,
                 text: 'Cancel',
                 textColor: null,
@@ -1147,21 +1293,21 @@ class _CmControlPanel extends StatelessWidget {
     if (icon != null) {
       textWidget = Text(
         translate(text),
-        style: TextStyle(color: textColor),
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
         textAlign: TextAlign.center,
       );
     } else {
       textWidget = Expanded(
         child: Text(
           translate(text),
-          style: TextStyle(color: textColor),
+          style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
           textAlign: TextAlign.center,
         ),
       );
     }
     final borderRadius = BorderRadius.circular(10.0);
     final btn = Container(
-      height: 28,
+      height: 36,
       decoration: BoxDecoration(
           color: color, borderRadius: borderRadius, border: border),
       child: InkWell(
